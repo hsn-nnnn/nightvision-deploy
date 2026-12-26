@@ -64,11 +64,14 @@
 
           <div class="compare" id="compare" hidden>
             <img class="photo" id="original" alt="原图" draggable="false">
-            <img class="photo enhanced" id="enhanced" alt="增强后" draggable="false">
+            <canvas class="photo enhanced" id="enhanced" aria-label="增强后"></canvas>
             <div class="photo-label before" aria-hidden="true">原图</div>
             <div class="photo-label after" aria-hidden="true">增强后</div>
             <div class="divider" aria-hidden="true"><span class="grip"><svg class="icon"><use href="#compare-arrows"/></svg></span></div>
             <input class="compare-range" id="split" type="range" min="0" max="100" value="46" aria-label="前后对比，原图所占比例">
+            <div id="region-overlay" class="region-overlay" hidden tabindex="0" role="group" aria-label="拖动或按方向键选择增强区域，按 Enter 确认，Esc 取消">
+              <div id="region-box" class="region-box" hidden></div>
+            </div>
           </div>
 
           <div class="loading" id="loading" hidden><span class="spinner" aria-hidden="true"></span><span>正在增强照片…</span></div>
@@ -83,6 +86,29 @@
         <div class="control-label"><label for="strength">增强强度</label><output id="strength-value" for="strength">100%</output></div>
         <input id="strength" class="strength-range" type="range" min="0" max="100" value="100" disabled>
         <p class="control-help">往左保留更多原图，往右提亮更多细节。</p>
+        <div class="adjust-section">
+          <label class="control-label" for="scene">场景模式</label>
+          <select id="scene" class="scene-select" disabled>
+            <option value="standard">标准</option>
+            <option value="portrait">人像</option>
+            <option value="landscape">风景</option>
+            <option value="text">文字</option>
+          </select>
+          <p class="control-help" id="scene-help">原始模型增强结果。</p>
+        </div>
+        <div class="adjust-section">
+          <div class="control-label">局部增强</div>
+          <div class="region-actions">
+            <button id="region-select" class="button secondary" type="button" disabled aria-pressed="false">框选区域</button>
+            <button id="region-clear" class="button secondary" type="button" disabled>清除</button>
+          </div>
+          <p class="control-help" id="region-help">框选后独立调整选区；区域外使用全局强度。</p>
+          <div id="region-controls" hidden>
+            <div class="control-label"><label for="region-strength">选区强度</label><output id="region-value" for="region-strength">100%</output></div>
+            <input id="region-strength" class="strength-range" type="range" min="0" max="100" value="100" disabled>
+            <button id="region-only" class="button secondary region-only" type="button" disabled>仅增强选区</button>
+          </div>
+        </div>
         <button class="button primary save" id="save" type="button" disabled><svg class="icon"><use href="#download"/></svg><span>保存照片</span></button>
       </aside>
     </section>
@@ -146,7 +172,11 @@
         <div id="camera-result" hidden>
           <div class="media-toolbar">
             <div class="camera-rate"><span aria-hidden="true"></span><output id="camera-rate">等待摄像头…</output></div>
-            <button class="button secondary" type="button" id="camera-stop">关闭摄像头</button>
+            <div class="camera-actions">
+              <button class="button secondary" type="button" id="camera-snapshot" disabled><svg class="icon"><use href="#picture"/></svg>拍照</button>
+              <button class="button primary" type="button" id="camera-record" disabled><span class="record-dot" aria-hidden="true"></span><span id="camera-record-label">开始录像</span></button>
+              <button class="button secondary" type="button" id="camera-stop">关闭摄像头</button>
+            </div>
           </div>
           <div class="media-grid">
             <div class="media-pane"><span class="photo-label before">原画面</span><canvas id="camera-original" aria-label="原画面"></canvas></div>
@@ -155,6 +185,10 @@
         </div>
         <p id="camera-error" class="error" role="alert" hidden></p>
         <p id="camera-note" class="media-note" role="status" hidden></p>
+        <div class="camera-export" id="camera-export" hidden>
+          <p id="camera-export-status" class="media-note" role="status"></p>
+          <button id="camera-download" class="button secondary" type="button" hidden>下载录像</button>
+        </div>
         <video id="camera-feed" playsinline muted class="visually-hidden" aria-hidden="true"></video>
       </section>
     </div>

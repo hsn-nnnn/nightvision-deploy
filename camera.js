@@ -1,5 +1,6 @@
 import { createEnhancer, MODEL_SIZE } from './inference.js';
 import { canvasContext, readFrame, resizeCanvas, writeFrame } from './media-frames.js';
+import { bindCameraCapture } from './camera-capture.js';
 
 const LEVELS = [480, 360, MODEL_SIZE];
 const FPS_GOAL = 10;
@@ -76,6 +77,7 @@ export function bindCamera() {
   const start = get('start'), stopButton = get('stop'), video = get('feed');
   const empty = get('empty'), result = get('result'), wait = get('wait');
   const rate = get('rate'), error = get('error'), note = get('note');
+  const recorder = bindCameraCapture(get);
   let enhancer;
   let stream;
   let generation = 0;
@@ -88,6 +90,7 @@ export function bindCamera() {
 
   function stop(message = '') {
     generation++;
+    recorder.stop();
     cancelFrame?.();
     cancelFrame = undefined;
     stream?.getTracks().forEach(track => track.stop());
@@ -159,6 +162,7 @@ export function bindCamera() {
       raw.drawImage(capture.canvas, 0, 0);
       output.drawImage(corrected.canvas, 0, 0, displayWidth, displayHeight);
       wait.hidden = true;
+      recorder.frame();
 
       const now = performance.now();
       if (lastFrame) recent.push(now - lastFrame);

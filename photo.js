@@ -68,14 +68,57 @@ function interpolationMap(length) {
   return { start, end, fraction };
 }
 
-export function applyCorrection(pixels, width, height, correction, strength) {
+const clampByte = value => Math.max(0, Math.min(255, value));
+
+// Selective strength operates on normalized original-image coordinates.
+// Feather inside the box so the surrounding pixels remain unchanged.
+export function regionalStrength(x, y, globalStrength, region, localStrength) {
+  if (!region) return globalStrength;
+  const distance = Math.min(x - region.x, region.x + region.w - x,
+    y - region.y, region.y + region.h - y);
+  if (distance <= 0) return globalStrength;
+  const feather = Math.max(.001, Math.min(region.w, region.h) * .06);
+  const t = Math.min(1, distance / feather);
+  const blend = t * t * (3 - 2 * t);
+  return globalStrength + (localStrength - globalStrength) * blend;
+}
+
+// These deterministic adjustments are scene-specific postprocessing,
+// not separate learned models or automatic scene recognition.
+function adjustScene(values, scene) {
+  if (scene === 'standard') return;
+  const y = .2126 * values[0] + .7152 * values[1] + .0722 * values[2];
+  if (scene === 'text') {
+    values.fill(clampByte((y - 128) * 1.32 + 128));
+    return;
+  }
+  if (scene === 'portrait' || scene === 'landscape') {
+    const brightness = scene === 'portrait'
+      ? (y > 180 ? 180 + (y - 180) * .78 : y)
+      : clampByte((y - 128) * 1.08 + 128);
+    const saturation = scene === 'portrait' ? .92 : 1.13;
+    for (let c = 0; c < 3; c++) values[c] = clampByte(brightness + (values[c] - y) * saturation);
+  }
+}
+
+export function sceneRGB(r, g, b, scene) {
+  const values = [r, g, b];
+  adjustScene(values, scene);
+  return values;
+}
+
+export function applyCorrection(pixels, width, height, correction, strength, options = {}) {
+  const { scene = 'standard', region = null, localStrength = 1 } = options;
   const cols = interpolationMap(width);
   const rows = interpolationMap(height);
+  const values = new Float64Array(3);
   for (let y = 0; y < height; y++) {
     const top = rows.start[y] * MODEL_SIZE;
     const bottom = rows.end[y] * MODEL_SIZE;
     const wy = rows.fraction[y];
     for (let x = 0; x < width; x++) {
+      const alpha = region ? regionalStrength((x + .5) / width, (y + .5) / height, strength, region, localStrength) : strength;
+      if (alpha <= 0) continue;
       const index = (y * width + x) * 4;
       const left = cols.start[x];
       const right = cols.end[x];
@@ -86,24 +129,34 @@ export function applyCorrection(pixels, width, height, correction, strength) {
         const upper = correction[a + left] * (1 - wx) + correction[a + right] * wx;
         const lower = correction[b + left] * (1 - wx) + correction[b + right] * wx;
         const old = pixels[index + c];
-        const enhanced = Math.max(0, Math.min(255, old + upper * (1 - wy) + lower * wy));
-        pixels[index + c] = old + (enhanced - old) * strength;
+        values[c] = clampByte(old + upper * (1 - wy) + lower * wy);
+        if (scene === 'standard') pixels[index + c] = old + (values[c] - old) * alpha;
+      }
+      if (scene !== 'standard') {
+        adjustScene(values, scene);
+        for (let c = 0; c < 3; c++) {
+          const old = pixels[index + c];
+          pixels[index + c] = old + (values[c] - old) * alpha;
+        }
       }
     }
   }
 }
 
-export function photoCanvas(photo, edge, correction = null, strength = 1) {
-  const ratio = Math.min(1, edge / Math.max(photo.width, photo.height));
-  const width = Math.max(1, Math.round(photo.width * ratio));
-  const height = Math.max(1, Math.round(photo.height * ratio));
+export function photoCanvas(photo, edge, correction = null, strength = 1, options = {}) {
+  const originalWidth = photo.naturalWidth || photo.width;
+  const originalHeight = photo.naturalHeight || photo.height;
+  const ratio = Math.min(1, edge / Math.max(originalWidth, originalHeight));
+  const width = Math.max(1, Math.round(originalWidth * ratio));
+  const height = Math.max(1, Math.round(originalHeight * ratio));
   const canvas = canvasAt(width, height);
-  const context = canvas.getContext('2d', { willReadFrequently: Boolean(correction && strength) });
+  const shouldAdjust = Boolean(correction && (strength > 0 || (options.region && (options.localStrength ?? 1) > 0)));
+  const context = canvas.getContext('2d', { willReadFrequently: shouldAdjust });
   context.imageSmoothingQuality = 'high';
   context.drawImage(photo, 0, 0, width, height);
-  if (correction && strength > 0) {
+  if (shouldAdjust) {
     const image = context.getImageData(0, 0, width, height);
-    applyCorrection(image.data, width, height, correction, strength);
+    applyCorrection(image.data, width, height, correction, strength, options);
     context.putImageData(image, 0, 0);
   }
   return canvas;

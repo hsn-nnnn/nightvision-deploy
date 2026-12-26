@@ -160,3 +160,28 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Scene adjustments and rectangular selection keep the original comparison workflow. */
+.adjust-section { border-top: 1px solid var(--stroke-soft); margin-top: 19px; padding-top: 16px; }
+.adjust-section .control-label { margin-bottom: 9px; font-size: 16px; }
+.scene-select { width: 100%; min-height: 42px; border: 1px solid var(--stroke); border-radius: 8px; padding: 8px 12px; background: var(--muted-panel); color: var(--text); font: inherit; }
+.scene-select:disabled { opacity: .48; }
+.scene-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.region-actions, .camera-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.region-actions .button { flex: 1; min-width: 0; padding-inline: 10px; }
+#region-select[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent); }
+#region-controls { margin-top: 14px; }
+.region-only { width: 100%; margin-top: 10px; }
+.inspector .save { margin-top: 20px; }
+.region-overlay { position: absolute; inset: 0; z-index: 1; cursor: crosshair; touch-action: none; }
+.region-overlay:not(.selecting) { pointer-events: none; }
+.region-overlay:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.region-box { position: absolute; border: 2px dashed var(--accent); box-shadow: 0 0 0 1px #061a18; pointer-events: none; background: transparent; }
+.compare[data-selecting="true"] .divider, .compare[data-selecting="true"] .photo-label { visibility: hidden; }
+.camera-actions { justify-content: flex-end; }
+.record-dot { width: 9px; height: 9px; border-radius: 50%; background: #d63a4d; flex: none; }
+#camera-record[data-recording="true"] { background: #b43d50; border-color: #f18c9c; color: white; }
+#camera-record[data-recording="true"] .record-dot { border-radius: 2px; background: white; }
+.camera-export { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 9px 4px 0; }
+.camera-export .media-note { margin: 0; flex: 1; }
+@media (max-width: 520px) { .camera-actions { justify-content: flex-start; width: 100%; } .camera-export .media-note { flex-basis: 100%; } }
