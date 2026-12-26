@@ -254,3 +254,30 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 
 /* Raw camera preview is not blocked by model loading. */
 .camera-placeholder { position: absolute; bottom: 12px; left: 12px; right: 12px; z-index: 1; color: var(--muted); font-size: 13px; line-height: 1.5; text-align: center; pointer-events: none; }
+
+/* Mobile: constrain grid items to the actual viewport, including narrow phones. */
+@media (max-width: 800px) {
+  html, body { width: 100%; max-width: 100%; margin: 0; overflow-x: clip; }
+  .shell, .main.shell { width: 100%; max-width: 100%; margin: 0; padding-inline: 12px; }
+  .topbar-inner { flex-wrap: wrap; padding-block: 8px; gap: 6px; }
+  .privacy { min-width: 0; white-space: normal; }
+  .page-content, .page-content > div, .workspace, .stage, .inspector,
+  .media-workspace, .media-grid, .media-pane, .history, .frame, .compare {
+    min-width: 0; max-width: 100%; width: 100%;
+  }
+  .workspace, .media-grid { grid-template-columns: minmax(0, 1fr); }
+  .frame { grid-template-columns: minmax(0, 1fr); min-height: 240px; aspect-ratio: auto; }
+  .frame[data-stage="photo"] { min-height: 0; }
+  .empty { min-width: 0; width: 100%; max-width: 100%; padding: 16px 10px; overflow-wrap: anywhere; }
+  .empty-actions { width: 100%; gap: 8px; }
+  .empty-actions .button { min-width: 0; padding-inline: 10px; font-size: 14px; }
+  .mode-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-inline: 0; }
+  .mode-nav a { min-width: 0; padding: 8px 3px; gap: 4px; font-size: clamp(12px, 3.5vw, 15px); white-space: nowrap; }
+  .mode-nav a .icon { width: 16px; height: 16px; }
+  .photo { max-width: 100%; }
+  .intro { overflow-wrap: anywhere; }
+  .intro h1 { font-size: 27px; }
+  .intro p { font-size: 14px; }
+  .history-list li { max-width: 100%; }
+  .media-toolbar, .camera-actions { flex-wrap: wrap; }
+}
