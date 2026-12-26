@@ -19,6 +19,7 @@
     <symbol id="compare-arrows" viewBox="0 0 24 24"><path d="m9 7-5 5 5 5m6-10 5 5-5 5"/></symbol>
     <symbol id="picture" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7"/></symbol>
     <symbol id="video-icon" viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/></symbol>
+    <symbol id="camera-icon" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="m8 6 2-3h4l2 3"/><circle cx="12" cy="13" r="4"/></symbol>
     <symbol id="play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8Z"/></symbol>
     <symbol id="pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14"/></symbol>
   </svg>
@@ -32,11 +33,12 @@
 
   <main class="shell main">
     <nav class="mode-nav" aria-label="增强方式">
-      <a href="#photo" data-mode="photo" aria-current="page">照片增强</a>
-      <a href="#video" data-mode="video">视频增强</a>
-      <a href="#camera" data-mode="camera">实时取景</a>
+      <a href="#photo" data-mode="photo" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#picture"/></svg><span>照片增强</span></a>
+      <a href="#video" data-mode="video"><svg class="icon" aria-hidden="true"><use href="#video-icon"/></svg><span>视频增强</span></a>
+      <a href="#camera" data-mode="camera"><svg class="icon" aria-hidden="true"><use href="#camera-icon"/></svg><span>实时取景</span></a>
     </nav>
 
+    <div class="page-content">
     <div id="photo-mode">
     <div class="intro">
       <h1>恢复暗处的细节</h1>
@@ -191,6 +193,7 @@
         </div>
         <video id="camera-feed" playsinline muted class="visually-hidden" aria-hidden="true"></video>
       </section>
+    </div>
     </div>
   </main>
 </body>
