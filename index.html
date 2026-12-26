@@ -7,9 +7,9 @@
   <meta name="description" content="在浏览器里提亮暗图、对比原图并保存增强照片。">
   <title>夜视仪 · 照片增强</title>
   <link rel="icon" type="image/svg+xml" href="./assets/aperture.svg">
-  <link rel="stylesheet" href="./styles.css?v=sidebar-2">
-  <script type="module" src="./main.js"></script>
-  <script type="module" src="./modes.js"></script>
+  <link rel="stylesheet" href="./styles.css?v=controls-3">
+  <script type="module" src="./main.js?v=controls-3"></script>
+  <script type="module" src="./modes.js?v=controls-3"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -85,9 +85,11 @@
 
       <aside class="inspector" aria-labelledby="adjust-title">
         <h2 id="adjust-title">调整效果</h2>
-        <div class="control-label"><label for="strength">增强强度</label><output id="strength-value" for="strength">100%</output></div>
+        <div id="global-controls">
+        <div class="control-label"><label for="strength">全图增强强度</label><output id="strength-value" for="strength">100%</output></div>
         <input id="strength" class="strength-range" type="range" min="0" max="100" value="100" disabled>
-        <p class="control-help">往左保留更多原图，往右提亮更多细节。</p>
+        <p class="control-help">调整整张照片的增强幅度。</p>
+        </div>
         <div class="adjust-section">
           <label class="control-label" for="scene">场景模式</label>
           <select id="scene" class="scene-select" disabled>
@@ -104,11 +106,11 @@
             <button id="region-select" class="button secondary" type="button" disabled aria-pressed="false">框选区域</button>
             <button id="region-clear" class="button secondary" type="button" disabled>清除</button>
           </div>
-          <p class="control-help" id="region-help">框选后独立调整选区；区域外使用全局强度。</p>
+          <p class="control-help" id="region-help">框选后仅增强选区，区域外保持原图。</p>
           <div id="region-controls" hidden>
             <div class="control-label"><label for="region-strength">选区强度</label><output id="region-value" for="region-strength">100%</output></div>
             <input id="region-strength" class="strength-range" type="range" min="0" max="100" value="100" disabled>
-            <button id="region-only" class="button secondary region-only" type="button" disabled>仅增强选区</button>
+
           </div>
         </div>
         <button class="button primary save" id="save" type="button" disabled><svg class="icon"><use href="#download"/></svg><span>保存照片</span></button>
@@ -181,8 +183,8 @@
             </div>
           </div>
           <div class="media-grid">
-            <div class="media-pane"><span class="photo-label before">原画面</span><canvas id="camera-original" aria-label="原画面"></canvas></div>
-            <div class="media-pane"><span class="photo-label before">增强后</span><canvas id="camera-enhanced" aria-label="增强后画面"></canvas><div class="media-overlay" id="camera-wait" role="status">正在准备增强画面…</div></div>
+            <div class="media-pane"><span class="photo-label before">原画面</span><video id="camera-feed" autoplay playsinline muted aria-label="原画面"></video></div>
+            <div class="media-pane"><span class="photo-label before">增强后</span><canvas id="camera-enhanced" aria-label="增强后画面"></canvas><div class="camera-placeholder" id="camera-wait" role="status">等待增强画面</div></div>
           </div>
         </div>
         <p id="camera-error" class="error" role="alert" hidden></p>
@@ -191,7 +193,6 @@
           <p id="camera-export-status" class="media-note" role="status"></p>
           <button id="camera-download" class="button secondary" type="button" hidden>下载录像</button>
         </div>
-        <video id="camera-feed" playsinline muted class="visually-hidden" aria-hidden="true"></video>
       </section>
     </div>
     </div>

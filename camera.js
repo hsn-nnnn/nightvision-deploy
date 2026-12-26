@@ -55,6 +55,18 @@ export function brightnessFilter() {
   };
 }
 
+function withTimeout(promise, milliseconds, message) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      const error = new Error(message);
+      error.name = 'TimeoutError';
+      reject(error);
+    }, milliseconds);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 function permissionMessage(error) {
   switch (error.name) {
     case 'NotAllowedError':
@@ -72,7 +84,7 @@ function permissionMessage(error) {
   }
 }
 
-export function bindCamera() {
+export function bindCamera({ makeEnhancer = createEnhancer } = {}) {
   const get = id => document.getElementById(`camera-${id}`);
   const start = get('start'), stopButton = get('stop'), video = get('feed');
   const empty = get('empty'), result = get('result'), wait = get('wait');
@@ -107,13 +119,8 @@ export function bindCamera() {
   function nextFrame() {
     return new Promise(resolve => {
       const done = () => { cancelFrame = undefined; resolve(); };
-      const isVideo = typeof video.requestVideoFrameCallback === 'function';
-      const id = isVideo ? video.requestVideoFrameCallback(done) : requestAnimationFrame(done);
-      cancelFrame = () => {
-        if (isVideo) video.cancelVideoFrameCallback(id);
-        else cancelAnimationFrame(id);
-        done();
-      };
+      const id = requestAnimationFrame(done);
+      cancelFrame = () => { cancelAnimationFrame(id); done(); };
     });
   }
 
@@ -121,18 +128,24 @@ export function bindCamera() {
     const capture = canvasContext();
     const source = canvasContext(undefined, true);
     const corrected = canvasContext();
-    const raw = canvasContext(get('original'));
     const output = canvasContext(get('enhanced'));
     const smoothing = brightnessFilter();
     let level = 0;
     let frameBuffer, image;
     let lastFrame = 0;
     let recent = [];
+    let previousTime = -1;
+    let lastInput = performance.now();
 
     while (token === generation) {
       await nextFrame();
       if (token !== generation) break;
-      if (video.readyState < 2 || !video.videoWidth) continue;
+      if (video.readyState < 2 || !video.videoWidth || video.currentTime === previousTime) {
+        if (performance.now() - lastInput > 12_000) throw new Error('摄像头未传来新画面，请检查摄像头是否被其他应用占用。');
+        continue;
+      }
+      previousTime = video.currentTime;
+      lastInput = performance.now();
       const started = performance.now();
       const tier = LEVELS[level];
       const [width, height] = dimensions(video.videoWidth, video.videoHeight, tier);
@@ -150,21 +163,33 @@ export function bindCamera() {
       const displayHeight = Math.max(1, Math.round(displayScale * video.videoHeight));
       resizeCanvas(capture.canvas, displayWidth, displayHeight);
       capture.drawImage(video, 0, 0, displayWidth, displayHeight);
-      resizeCanvas(raw.canvas, displayWidth, displayHeight);
       resizeCanvas(output.canvas, displayWidth, displayHeight);
-      if (!wait.hidden) raw.drawImage(capture.canvas, 0, 0);
       source.drawImage(capture.canvas, 0, 0, width, height);
       readFrame(source, width, height, frameBuffer);
-      const { pixels, provider } = await enhancer.run(frameBuffer, width, height);
+      let prediction;
+      try {
+        prediction = await withTimeout(enhancer.run(frameBuffer, width, height), 30_000, '模型处理超时');
+      } catch (failure) {
+        if (token !== generation) break;
+        if (failure.name === 'TimeoutError' || level === LEVELS.length - 1) throw failure;
+        // Some execution providers cannot handle dynamic sizes. Retry the fixed model size.
+        level = LEVELS.length - 1;
+        enhancer = makeEnhancer({ live: true });
+        note.textContent = '高分辨率增强不可用，正在尝试 256 档。';
+        note.hidden = false;
+        lastInput = performance.now();
+        continue;
+      }
+      const { pixels, provider } = prediction;
       if (token !== generation) break;
       const { gain, movement, weight } = smoothing.measure(frameBuffer, pixels, width, height);
       writeFrame(corrected, image, pixels, gain * 255);
-      raw.drawImage(capture.canvas, 0, 0);
       output.drawImage(corrected.canvas, 0, 0, displayWidth, displayHeight);
       wait.hidden = true;
       recorder.frame();
 
       const now = performance.now();
+      lastInput = now;
       if (lastFrame) recent.push(now - lastFrame);
       if (recent.length > 8) recent.shift();
       lastFrame = now;
@@ -198,12 +223,12 @@ export function bindCamera() {
     empty.hidden = true;
     result.hidden = false;
     wait.hidden = false;
+    wait.textContent = '等待增强画面';
     rate.value = '等待摄像头授权…';
-    resizeCanvas(get('original'), 2, 2);
     resizeCanvas(get('enhanced'), 2, 2);
     try {
       const requested = await navigator.mediaDevices.getUserMedia({
-        audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 854 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } },
+        audio: false, video: { width: { ideal: 854 }, height: { ideal: 480 }, frameRate: { ideal: 30, max: 30 } },
       });
       if (token !== generation) { requested.getTracks().forEach(track => track.stop()); return; }
       stream = requested;
@@ -211,11 +236,23 @@ export function bindCamera() {
         if (token === generation) stop('摄像头已断开。请重新连接后再开启。');
       }, { once: true });
       video.srcObject = stream;
-      await video.play();
+      await withTimeout(video.play(), 12_000, '摄像头没有输出画面，请检查设备或浏览器权限。');
       if (token !== generation) return;
-      rate.value = '正在准备 480p 取景…';
-      enhancer ||= createEnhancer({ live: true });
-      await render(token);
+      rate.value = '原画面已连接 · 等待增强';
+      enhancer ||= makeEnhancer({ live: true });
+      try {
+        await render(token);
+      } catch (failure) {
+        if (token !== generation) return;
+        // Keep the live camera visible even if model inference fails.
+        enhancer = undefined;
+        recorder.stop();
+        resizeCanvas(get('enhanced'), 2, 2);
+        wait.textContent = '增强暂不可用';
+        wait.hidden = false;
+        rate.value = '增强暂停';
+        status(`增强未完成：${failure.message || failure}。原画面仍可查看，可关闭摄像头后重试。`);
+      }
     } catch (error) {
       if (token === generation) stop(permissionMessage(error));
     }

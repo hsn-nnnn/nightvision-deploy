@@ -1,12 +1,12 @@
 import { createEnhancer } from './inference.js';
-import { calculateCorrection, decodePhoto, MAX_EXPORT_EDGE, modelInput, photoCanvas, png, PREVIEW_EDGE } from './photo.js';
+import { calculateCorrection, decodePhoto, MAX_EXPORT_EDGE, modelInput, photoCanvas, photoEdit, png, PREVIEW_EDGE } from './photo.js?v=controls-3';
 
 const get = id => document.getElementById(id);
 const ui = Object.fromEntries([
   'file', 'choose', 'replace', 'sample', 'filename', 'stage-frame', 'empty', 'compare', 'original', 'enhanced',
   'split', 'loading', 'status', 'error', 'strength', 'strength-value', 'save', 'history', 'history-empty',
   'scene', 'scene-help', 'region-select', 'region-clear', 'region-overlay', 'region-box', 'region-help',
-  'region-controls', 'region-strength', 'region-value', 'region-only',
+  'global-controls', 'region-controls', 'region-strength', 'region-value',
 ].map(id => [id, get(id)]));
 
 const enhancer = createEnhancer();
@@ -39,13 +39,13 @@ function updateControls() {
   ui.replace.disabled = working || saving;
   ui.sample.disabled = working;
   const disabled = !current || !ready || working || saving;
-  ui.strength.disabled = disabled;
+  ui['global-controls'].hidden = Boolean(current?.region);
+  ui.strength.disabled = disabled || Boolean(current?.region) || selecting;
   ui.scene.disabled = disabled;
   ui['region-select'].disabled = disabled;
   ui['region-clear'].disabled = disabled || !current?.region || selecting;
   ui['region-controls'].hidden = !current?.region;
   ui['region-strength'].disabled = disabled || !current?.region || selecting;
-  ui['region-only'].disabled = disabled || !current?.region || selecting;
   ui.save.disabled = disabled || selecting;
   ui.loading.hidden = !working;
   ui['stage-frame'].setAttribute('aria-busy', String(working));
@@ -59,13 +59,10 @@ function updateSplit() {
   ui.split.setAttribute('aria-valuetext', `${split}% 原图，${100 - split}% 增强后`);
 }
 
-function optionsFor(entry) {
-  return { scene: entry.scene, region: entry.region, localStrength: entry.localStrength / 100 };
-}
-
 function renderPreview() {
   if (!current || !ready) return;
-  const canvas = photoCanvas(ui.original, PREVIEW_EDGE, current.correction, current.strength / 100, optionsFor(current));
+  const { strength, options } = photoEdit(current);
+  const canvas = photoCanvas(ui.original, PREVIEW_EDGE, current.correction, strength, options);
   ui.enhanced.width = canvas.width;
   ui.enhanced.height = canvas.height;
   ui.enhanced.getContext('2d').drawImage(canvas, 0, 0);
@@ -138,7 +135,7 @@ function setSelecting(active) {
   ui['region-select'].textContent = active ? '取消框选' : '框选区域';
   ui['region-help'].textContent = active
     ? '在照片上拖出矩形；键盘方向键调整，Enter 确认，Esc 取消。'
-    : '框选后独立调整选区；区域外使用全局强度。';
+    : current?.region ? '仅增强选区；清除后恢复全图调整。' : '框选后仅增强选区，区域外保持原图。';
   updateSplit();
   updateControls();
   drawRegion();
@@ -148,6 +145,7 @@ function setSelecting(active) {
 function acceptRegion() {
   if (!draft || draft.w < .02 || draft.h < .02 || !current) return false;
   current.region = { ...draft };
+  ui.split.value = 0;
   setSelecting(false);
   schedulePreview();
   note('已选择局部增强区域');
@@ -174,7 +172,7 @@ async function select(entry) {
   ui.scene.value = entry.scene;
   ui['scene-help'].textContent = SCENE_HELP[entry.scene];
   ui['region-strength'].value = entry.localStrength;
-  ui.split.value = 46;
+  ui.split.value = entry.region ? 0 : 46;
   updateStrength();
   updateRegionStrength();
   updateSplit();
@@ -256,15 +254,15 @@ async function enhance(loadPhoto) {
 
 async function save() {
   if (!current || !ready || saving || working || selecting) return;
-  const { file, correction, strength } = current;
-  const options = optionsFor(current);
+  const { file, correction } = current;
+  const { strength, options } = photoEdit(current);
   saving = true;
   showError();
   updateControls();
   let photo;
   try {
     photo = await decodePhoto(file);
-    const output = await png(photoCanvas(photo, MAX_EXPORT_EDGE, correction, strength / 100, options));
+    const output = await png(photoCanvas(photo, MAX_EXPORT_EDGE, correction, strength, options));
     const url = URL.createObjectURL(output);
     const download = document.createElement('a');
     download.href = url;
@@ -312,12 +310,6 @@ ui['region-clear'].addEventListener('click', () => {
   schedulePreview();
 });
 ui['region-strength'].addEventListener('input', updateRegionStrength);
-ui['region-only'].addEventListener('click', () => {
-  ui.strength.value = 0;
-  ui['region-strength'].value = 100;
-  updateStrength();
-  updateRegionStrength();
-});
 
 const overlay = ui['region-overlay'];
 overlay.addEventListener('pointerdown', event => {

@@ -1,5 +1,5 @@
 import { bindVideo } from './video.js';
-import { bindCamera } from './camera.js';
+import { bindCamera } from './camera.js?v=controls-3';
 
 const panels = ['photo', 'video', 'camera'];
 const stopVideoPlayback = bindVideo();

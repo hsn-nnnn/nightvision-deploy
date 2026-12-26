@@ -143,6 +143,14 @@ export function applyCorrection(pixels, width, height, correction, strength, opt
   }
 }
 
+// A selection is an exclusive editing mode: pixels outside it must stay original.
+export function photoEdit(entry) {
+  return {
+    strength: entry.region ? 0 : entry.strength / 100,
+    options: { scene: entry.scene, region: entry.region, localStrength: entry.localStrength / 100 },
+  };
+}
+
 export function photoCanvas(photo, edge, correction = null, strength = 1, options = {}) {
   const originalWidth = photo.naturalWidth || photo.width;
   const originalHeight = photo.naturalHeight || photo.height;
