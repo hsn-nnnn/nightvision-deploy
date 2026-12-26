@@ -1,0 +1,26 @@
+import { bindVideo } from './video.js';
+import { bindCamera } from './camera.js';
+
+const panels = ['photo', 'video', 'camera'];
+const stopVideoPlayback = bindVideo();
+const stopCamera = bindCamera();
+let current = 'photo';
+
+function updateMode() {
+  const hash = location.hash.slice(1);
+  const selected = panels.includes(hash) ? hash : 'photo';
+  if (current !== selected) {
+    if (current === 'camera') stopCamera();
+    if (current === 'video') stopVideoPlayback();
+  }
+  current = selected;
+  for (const name of panels) {
+    document.getElementById(`${name}-mode`).hidden = name !== selected;
+    const link = document.querySelector(`[data-mode="${name}"]`);
+    if (name === selected) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+}
+
+updateMode();
+window.addEventListener('hashchange', updateMode);
