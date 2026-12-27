@@ -281,3 +281,25 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   .history-list li { max-width: 100%; }
   .media-toolbar, .camera-actions { flex-wrap: wrap; }
 }
+
+
+/* Detection uses a separate, scrollable workspace and the existing palette. */
+.detect-toolbar, .detect-result-header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.detect-toolbar { margin-bottom: 8px; }
+.detect-toolbar .scene-select { width: auto; max-width: 100%; min-width: 0; flex: 1; }
+.detect-mode-label, .detect-result-header label { font-size: 14px; color: var(--muted); }
+.detect-result-header { margin: 12px 0; }
+.detect-result-header .filename { flex: 1; min-width: 100%; overflow-wrap: anywhere; }
+.detect-result-header .strength-range { flex: 1; min-width: 90px; max-width: 200px; }
+.detect-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 12px; align-items: start; }
+.detect-card { min-width: 0; border: 1px solid var(--stroke-soft); overflow: hidden; background: #080d13; border-radius: 9px; }
+.detect-card-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 10px; background: var(--muted-panel); }
+.detect-card-title span { color: var(--accent); font-size: 13px; }
+.detect-card canvas { display: block; width: 100%; height: auto; max-height: 60vh; object-fit: contain; }
+.detect-empty { min-height: 220px; flex: 1; }
+@media (max-width: 800px) {
+  .mode-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .detect-grid { grid-template-columns: minmax(0, 1fr); }
+  .detect-toolbar .scene-select { flex-basis: 100%; }
+  .detect-card canvas { max-height: none; }
+}

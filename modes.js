@@ -1,7 +1,10 @@
 import { bindVideo } from './video.js';
 import { bindCamera } from './camera.js?v=controls-3';
 
-const panels = ['photo', 'video', 'camera'];
+import { bindDetection } from './detection.js';
+
+const panels = ['photo', 'video', 'camera', 'detection'];
+bindDetection();
 const stopVideoPlayback = bindVideo();
 const stopCamera = bindCamera();
 let current = 'photo';
@@ -24,3 +27,4 @@ function updateMode() {
 
 updateMode();
 window.addEventListener('hashchange', updateMode);
+
