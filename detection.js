@@ -16,7 +16,7 @@ async function detector(model) {
       ort.env.wasm.numThreads = crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
       ort.env.logLevel = 'error';
       const response = await fetch(new URL('./model/' + FILES[model], import.meta.url));
-      if (!response.ok) throw new Error('无法加载 ' + FILES[model] + '，请检查模型文件。');
+      if (!response.ok) throw new Error('无法加载检测模型，请刷新页面后重试。');
       // WASM supports all operators in the exported YOLO graph; local and offline.
       const session = await ort.InferenceSession.create(await response.arrayBuffer(), {executionProviders: ['wasm']});
       return {ort, session};
@@ -113,6 +113,12 @@ export function bindDetection() {
   const get = id => document.getElementById('detect-' + id);
   const ui = Object.fromEntries(['file', 'choose', 'sample', 'mode', 'run', 'status', 'error', 'confidence', 'confidence-value', 'results', 'raw', 'enhanced', 'fused', 'raw-card', 'enhanced-card', 'fused-card', 'raw-count', 'enhanced-count', 'fused-count', 'summary', 'save', 'empty', 'name'].map(id => [id,get(id)]));
   let image = null, result = null, busy = false, revision = 0, fileName = '';
+  const views = [...ui.results.querySelectorAll('[data-detect-view]')];
+  function selectView(view) {
+    ui.results.dataset.view = view;
+    for (const button of views) button.setAttribute('aria-pressed', String(button.dataset.detectView === view));
+  }
+  for (const button of views) button.addEventListener('click', () => selectView(button.dataset.detectView));
   const controls = () => {
     for (const key of ['choose','sample','mode','file']) ui[key].disabled = busy;
     ui.run.disabled = busy || !image;
@@ -129,6 +135,7 @@ export function bindDetection() {
     ui['raw-count'].textContent = raw.length + ' 个目标';
     const dual = result.model === 'C';
     ui['enhanced-card'].hidden = ui['fused-card'].hidden = !dual;
+    ui.results.dataset.dual = String(dual);
     if (dual) {
       const enhanced = visibleBoxes(result.enhanced, threshold), fused = visibleBoxes(result.fused, threshold);
       draw(ui.enhanced, result.enhancedImage, enhanced);
@@ -142,6 +149,8 @@ export function bindDetection() {
   }
   function clearResult() {
     result = null;
+    ui.results.dataset.dual = 'false';
+    selectView('raw');
     ui['enhanced-card'].hidden = ui['fused-card'].hidden = true;
     ui['raw-count'].textContent = '待检测';
     ui.summary.textContent = '';
@@ -168,11 +177,11 @@ export function bindDetection() {
     busy = true; controls(); error(''); clearResult();
     const id = revision, model = ui.mode.value, started = performance.now();
     try {
-      status('正在加载 ' + model + ' 组模型并检测原图…');
+      status('正在检测原图…');
       const raw = await branch(image, model);
       let enhanced, fused, enhancedImg;
       if (model === 'C') {
-        status('正在生成 75% 增强图…');
+        status('正在增强图像…');
         enhancedImg = await enhancedImage(image);
         status('正在检测增强图并进行双路融合…');
         enhanced = await branch(enhancedImg, model);
@@ -180,6 +189,7 @@ export function bindDetection() {
       }
       if (revision !== id) return;
       result = {model, raw, enhanced, fused, enhancedImage: enhancedImg};
+      selectView(model === 'C' ? 'fused' : 'raw');
       refresh();
       status('检测完成 · 本机总耗时 ' + ((performance.now() - started) / 1000).toFixed(2) + ' 秒（含模型加载）');
     } catch (e) { error(e.message || '检测失败，请重试。'); status('检测失败'); }
@@ -191,9 +201,9 @@ export function bindDetection() {
     if (busy) return;
     busy = true; controls(); error(''); status('正在读取样片…');
     try {
-      const response = await fetch(new URL('./assets/sample.png', import.meta.url));
+      const response = await fetch(new URL('./assets/detection-sample.jpg', import.meta.url));
       if (!response.ok) throw new Error('样片读取失败。');
-      const file = new File([await response.blob()], '室内暗景.png', {type:'image/png'});
+      const file = new File([await response.blob()], '夜间街景.jpg', {type:'image/jpeg'});
       busy = false; await load(file);
     } catch(e) { error(e.message); status('读取失败'); }
     finally { busy = false; controls(); }

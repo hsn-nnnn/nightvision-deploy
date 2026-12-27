@@ -1,7 +1,7 @@
 import { bindVideo } from './video.js';
 import { bindCamera } from './camera.js?v=controls-3';
 
-import { bindDetection } from './detection.js';
+import { bindDetection } from './detection.js?v=detection-2';
 
 const panels = ['photo', 'video', 'camera', 'detection'];
 bindDetection();
@@ -17,6 +17,8 @@ function updateMode() {
     if (current === 'video') stopVideoPlayback();
   }
   current = selected;
+  document.body.dataset.activeMode = selected;
+  document.title = '夜视仪 · ' + ({photo:'照片增强',video:'视频增强',camera:'实时取景',detection:'目标检测'})[selected];
   for (const name of panels) {
     document.getElementById(`${name}-mode`).hidden = name !== selected;
     const link = document.querySelector(`[data-mode="${name}"]`);
