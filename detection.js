@@ -201,9 +201,9 @@ export function bindDetection() {
     if (busy) return;
     busy = true; controls(); error(''); status('正在读取样片…');
     try {
-      const response = await fetch(new URL('./assets/detection-sample.jpg', import.meta.url));
+      const response = await fetch(new URL('./assets/detection-sample.webp', import.meta.url));
       if (!response.ok) throw new Error('样片读取失败。');
-      const file = new File([await response.blob()], '夜间街景.jpg', {type:'image/jpeg'});
+      const file = new File([await response.blob()], '暗光猫咪.webp', {type:'image/webp'});
       busy = false; await load(file);
     } catch(e) { error(e.message); status('读取失败'); }
     finally { busy = false; controls(); }
