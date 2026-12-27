@@ -1,4 +1,5 @@
-import { CLASSES, CLASS_NAMES, visibleBoxes, exportBoxes, nextSampleTime } from './detection-core.js?v=detection-6';
+import { createLiveDetector } from './detection-live-client.js?v=detection-8';
+import { CLASSES, CLASS_NAMES, visibleBoxes, exportBoxes, nextSampleTime } from './detection-core.js?v=detection-8';
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const formatTime = value => {
@@ -24,9 +25,9 @@ function awaitMedia(video, event, timeout = 12000, start = () => {}) {
   });
 }
 
-function frameOf(video) {
+function frameOf(video, edge = 1280) {
   if (!video.videoWidth || !video.videoHeight || video.readyState < 2) throw new Error('视频画面尚未就绪。');
-  const scale = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight));
+  const scale = Math.min(1, edge / Math.max(video.videoWidth, video.videoHeight));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
   canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
@@ -47,10 +48,11 @@ async function seekFrame(video, time) {
 export function bindDetectionMedia({detectImage, draw, modeLabel}) {
   const get = id => document.getElementById('dm-' + id);
   const ui = Object.fromEntries(['file','choose','start','pause','mode','fps','confidence','confidence-value',
-    'seek','time','status','error','name','raw','canvas','output','count','summary','export','camera-start','video-options',
+    'seek','time','status','error','name','raw','canvas','overlay','output','count','summary','export','camera-start','video-options',
     'empty','result','preview','source-label','view-raw','view-detect'].map(id => [id,get(id)]));
   let source = 'photo', url = null, stream = null, fileName = '', running = false, loading = false, generation = 0;
   let sampleIndex = 0, records = [], latest = null, fps = 2, cameraStart = 0;
+  let live = null, videoMode = 'auto', cameraMode = 'B', overlayTimer = null;
   const threshold = () => Number(ui.confidence.value) / 100;
   const status = text => { ui.status.textContent = text; };
   const error = message => { ui.error.hidden = !message; ui.error.textContent = message || ''; };
@@ -68,7 +70,7 @@ export function bindDetectionMedia({detectImage, draw, modeLabel}) {
     ui['camera-start'].disabled = loading || !!stream;
     ui.start.disabled = !ready() || running || loading;
     ui.start.textContent = sampleIndex && nextSampleTime(sampleIndex, fps, ui.raw.duration) !== null ? '继续检测' : '开始检测';
-    ui.mode.disabled = running || loading;
+    ui.mode.disabled = loading || (running && source !== 'camera');
     ui.fps.disabled = running || loading;
     ui.seek.disabled = !ready() || running || loading;
     ui.export.disabled = !records.length && !latest;
@@ -81,7 +83,13 @@ export function bindDetectionMedia({detectImage, draw, modeLabel}) {
     ui['view-raw'].setAttribute('aria-pressed', String(view === 'raw'));
     ui['view-detect'].setAttribute('aria-pressed', String(view === 'detect'));
   }
+  function clearOverlay() {
+    clearTimeout(overlayTimer); overlayTimer=null;
+    const context=ui.overlay.getContext('2d');
+    context.clearRect(0,0,ui.overlay.width,ui.overlay.height);
+  }
   function resetOutput() {
+    clearOverlay();
     latest = null; records = []; sampleIndex = 0;
     ui.count.textContent = '待检测'; ui.summary.textContent = '';
     ui.canvas.width = 1; ui.canvas.height = 1;
@@ -96,6 +104,14 @@ export function bindDetectionMedia({detectImage, draw, modeLabel}) {
     const {frame, result} = latest;
     const boxes = visibleBoxes(result.model === 'C' ? result.fused : result.raw, threshold());
     draw(ui.canvas, frame, boxes);
+    if (source === 'camera' && stream) {
+      clearOverlay();
+      const remaining=1500-(performance.now()-(cameraStart+latest.time*1000));
+      if (remaining > 0) {
+        draw(ui.overlay, frame, boxes, true);
+        overlayTimer=setTimeout(clearOverlay,remaining);
+      }
+    }
     ui.count.textContent = boxes.length + ' 个目标';
     const counts = Array(CLASSES.length).fill(0);
     for (const box of boxes) counts[box.cls]++;
@@ -104,6 +120,7 @@ export function bindDetectionMedia({detectImage, draw, modeLabel}) {
   function stop(closeCamera = false) {
     const interruptedLoad = loading && source === 'video' && !ready();
     generation++;
+    live?.close(); live = null; clearOverlay();
     running = false; loading = false;
     if (interruptedLoad) releaseVideo();
     if (stream || closeCamera && source === 'camera') {
@@ -123,10 +140,17 @@ export function bindDetectionMedia({detectImage, draw, modeLabel}) {
   }
   function setSource(next) {
     if (source === next) return;
+    if (source === 'camera') cameraMode=ui.mode.value;
+    if (source === 'video') videoMode=ui.mode.value;
     stop(true); releaseVideo(); resetOutput(); source = next; fileName = '';
+    ui.mode.value = next === 'camera' ? cameraMode : videoMode;
+    ui.confidence.min = next === 'camera' ? '5' : '0';
+    if (Number(ui.confidence.value) < Number(ui.confidence.min)) ui.confidence.value = ui.confidence.min;
+    ui['confidence-value'].value = ui.confidence.value+'%';
     error(''); ui.name.textContent = '';
-    ui['source-label'].textContent = next === 'camera' ? '实时原画面' : '原视频采样帧';
-    status(next === 'camera' ? '开启摄像头后自动检测，不上传视频。' : '选择视频后按采样频率逐帧检测，可暂停或导出结果。');
+    ui.overlay.hidden=next!=='camera';
+    ui['source-label'].textContent = next === 'camera' ? '实时画面（最近检测框）' : '原视频采样帧';
+    status(next === 'camera' ? '实时默认快速检测，后台处理最新画面。' : '选择视频后按采样频率逐帧检测，可暂停或导出结果。');
     controls();
   }
   async function loadVideo(file) {
@@ -150,8 +174,17 @@ export function bindDetectionMedia({detectImage, draw, modeLabel}) {
     }
   }
   async function infer(frame, time, id) {
-    const result = await detectImage(frame, ui.mode.value, message => {
-      if (active(id)) status(message);
+    const mode = ui.mode.value;
+    let result;
+    if (source === 'camera' && live) {
+      try { result = await live.run(frame, mode); }
+      catch(e) {
+        if (!active(id)) return false;
+        live.close(); live=null; status('后台推理不可用，切换兼容模式…');
+      }
+    }
+    if (!result) result = await detectImage(frame, mode, message => {
+      if (active(id) && (source !== 'camera' || !latest)) status(message);
     }, () => active(id));
     if (!active(id)) return false;
     const first = !latest;
@@ -161,7 +194,7 @@ export function bindDetectionMedia({detectImage, draw, modeLabel}) {
       model: result.model, requested_mode: result.requested, auto_reason: result.reason,
       boxes: result.model === 'C' ? result.fused : result.raw};
     if (source === 'video') records.push(record); else records = [record];
-    render(); if (first) setView('detect'); controls();
+    render(); if (first && source !== 'camera') setView('detect'); controls();
     return true;
   }
   async function runVideo() {
@@ -189,21 +222,26 @@ export function bindDetectionMedia({detectImage, draw, modeLabel}) {
     const id = ++generation; loading = true; error(''); resetOutput(); controls();
     status('等待摄像头权限…');
     try {
-      const incoming = await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode:{ideal:'environment'}},audio:false});
+      const incoming = await navigator.mediaDevices.getUserMedia({video:{width:{ideal:960},height:{ideal:540},frameRate:{ideal:30,max:30},facingMode:{ideal:'environment'}},audio:false});
       if (!active(id)) { incoming.getTracks().forEach(track => track.stop()); return; }
-      stream = incoming;
+      stream = incoming; controls();
       for (const track of stream.getVideoTracks()) track.addEventListener('ended', () => { if (active(id)) stop(true); });
       await awaitMedia(ui.raw, 'loadeddata', 12000, () => { ui.raw.srcObject = stream; ui.raw.play().catch(() => {}); });
       if (!active(id)) return;
-      cameraStart = performance.now(); loading = false; running = true; controls();
+      cameraStart = performance.now(); loading = false; running = true; live = createLiveDetector(); controls();
+      status(live ? '预览已开启 · 正在加载后台检测模型…' : '预览已开启 · 兼容检测模式…');
+      let smoothFps=0;
       while (active(id) && stream) {
         if (ui.raw.readyState < 2) { await sleep(100); continue; }
         const time = (performance.now() - cameraStart) / 1000;
         const started = performance.now();
-        if (!await infer(frameOf(ui.raw), time, id)) return;
+        if (!await infer(frameOf(ui.raw,640), time, id)) return;
         const elapsed = (performance.now() - started) / 1000;
-        status(modeLabel(latest.result) + ' · 当前处理 ' + (1 / Math.max(.01, elapsed)).toFixed(1) + ' 帧/秒（按设备速度采样）');
-        await sleep(70);
+        const rate=1/Math.max(.016,elapsed+.016);
+        smoothFps=smoothFps ? smoothFps*.7+rate*.3 : rate;
+        const engine=live ? (latest.result.provider==='webgpu'?'后台 GPU':'后台 CPU') : '兼容模式';
+        status(modeLabel(latest.result)+' · '+engine+' · 检测 '+smoothFps.toFixed(1)+' 帧/秒 · 延迟 '+Math.round(elapsed*1000)+' ms');
+        await sleep(16);
       }
     } catch (e) {
       if (active(id)) {
@@ -224,7 +262,8 @@ export function bindDetectionMedia({detectImage, draw, modeLabel}) {
   ui.pause.addEventListener('click', () => stop(source === 'camera'));
   ui['camera-start'].addEventListener('click', startCamera);
   ui.mode.addEventListener('change', () => {
-    if (source === 'video') { resetOutput(); if (ready() && Math.abs(ui.raw.currentTime) > .002) ui.raw.currentTime = 0; timeText(0); }
+    if (source === 'video') { videoMode=ui.mode.value; resetOutput(); if (ready() && Math.abs(ui.raw.currentTime) > .002) ui.raw.currentTime = 0; timeText(0); }
+    if (source === 'camera') cameraMode=ui.mode.value;
     status('检测模式已切换。'); controls();
   });
   ui.fps.addEventListener('change', () => { fps = Number(ui.fps.value); resetOutput(); if (ready() && Math.abs(ui.raw.currentTime) > .002) ui.raw.currentTime = 0; timeText(0); controls(); });
@@ -256,3 +295,4 @@ export function bindDetectionMedia({detectImage, draw, modeLabel}) {
   controls();
   return {setSource, stop};
 }
+

@@ -7,9 +7,9 @@
   <meta name="description" content="在浏览器里提亮暗图、对比原图并保存增强照片。">
   <title>夜视仪 · 照片增强</title>
   <link rel="icon" type="image/svg+xml" href="./assets/aperture.svg">
-  <link rel="stylesheet" href="./styles.css?v=detection-7">
+  <link rel="stylesheet" href="./styles.css?v=detection-8">
   <script type="module" src="./main.js?v=controls-3"></script>
-  <script type="module" src="./modes.js?v=detection-7"></script>
+  <script type="module" src="./modes.js?v=detection-8"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -280,7 +280,7 @@
               <button id="dm-view-detect" type="button" class="button secondary" aria-pressed="false">检测画面</button>
             </div>
             <div class="dm-grid">
-              <article class="detect-card" id="dm-preview"><div class="detect-card-title"><strong id="dm-source-label">原视频采样帧</strong></div><video id="dm-raw" muted playsinline preload="auto" aria-label="原始视频画面"></video></article>
+              <article class="detect-card" id="dm-preview"><div class="detect-card-title"><strong id="dm-source-label">原视频采样帧</strong></div><div class="dm-preview-frame"><video id="dm-raw" muted playsinline preload="auto" aria-label="原始视频画面"></video><canvas id="dm-overlay" aria-hidden="true" hidden></canvas></div></article>
               <article class="detect-card" id="dm-output"><div class="detect-card-title"><strong>最近检测帧</strong><span id="dm-count">待检测</span></div><canvas id="dm-canvas" aria-label="带目标框的画面"></canvas></article>
             </div>
             <div class="transport dm-transport">
@@ -296,5 +296,6 @@
   </main>
 </body>
 </html>
+
 
 

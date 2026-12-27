@@ -1,7 +1,7 @@
 import { bindVideo } from './video.js';
 import { bindCamera } from './camera.js?v=controls-3';
 
-import { bindDetection } from './detection.js?v=detection-7';
+import { bindDetection } from './detection.js?v=detection-8';
 
 const panels = ['photo', 'video', 'camera', 'detection'];
 const stopDetection = bindDetection();
@@ -30,5 +30,6 @@ function updateMode() {
 
 updateMode();
 window.addEventListener('hashchange', updateMode);
+
 
 

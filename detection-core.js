@@ -29,7 +29,7 @@ export function nms(boxes, threshold, maxDet = SETTINGS.maxDet) {
 }
 
 // YOLO11 detection output: [1, 4 + 12, 8400]. No objectness channel.
-export function decodeYolo(data, dims, geometry) {
+export function decodeYolo(data, dims, geometry, candidate = SETTINGS.candidate) {
   if (dims.length !== 3 || dims[0] !== 1 || dims[1] !== 16 || dims[2] !== 8400 || data.length !== 16 * 8400) {
     throw new Error('检测模型输出尺寸不匹配，预期 1×16×8400。');
   }
@@ -40,7 +40,7 @@ export function decodeYolo(data, dims, geometry) {
       const s = data[(4 + c) * count + i];
       if (s > score) { score = s; cls = c; }
     }
-    if (!Number.isFinite(score) || score <= SETTINGS.candidate) continue;
+    if (!Number.isFinite(score) || score <= candidate) continue;
     const cx = data[i], cy = data[count + i], w = data[2 * count + i], h = data[3 * count + i];
     if (![cx, cy, w, h].every(Number.isFinite) || w <= 0 || h <= 0) continue;
     boxes.push({ cls, score, x1: cx - w / 2, y1: cy - h / 2, x2: cx + w / 2, y2: cy + h / 2 });
@@ -83,3 +83,13 @@ export function nextSampleTime(index, fps, duration) {
   const time = index / fps;
   return Number.isFinite(duration) && time < duration ? time : null;
 }
+
+
+// Camera routing deliberately performs at most one model route per sampled frame.
+// A weak bright-scene fast result requests precision on subsequent frames for a short window.
+export function liveAutoRoute(luma, precisionUntil, now) {
+  if (luma < AUTO.darkLuma) return {model:'C', reason:'暗光'};
+  if (now < precisionUntil) return {model:'C', reason:'近期快速检测置信度不足'};
+  return {model:'B', reason:null};
+}
+export const LIVE_CANDIDATE = .05;
