@@ -35,9 +35,12 @@ function frameOf(video) {
 }
 
 async function seekFrame(video, time) {
-  if (Math.abs(video.currentTime - time) > .002 || video.readyState < 2) {
+  if (Math.abs(video.currentTime - time) > .002) {
     await awaitMedia(video, 'seeked', 12000, () => { video.currentTime = time; });
+  } else if (video.seeking) {
+    await awaitMedia(video, 'seeked');
   }
+  if (video.readyState < 2) await awaitMedia(video, 'loadeddata');
   return frameOf(video);
 }
 
@@ -210,16 +213,21 @@ export function bindDetectionMedia({detectImage, draw, modeLabel}) {
       }
     } finally { if (active(id)) { loading = false; running = false; controls(); } }
   }
+  // Seeking can temporarily lower readyState. Restore enabled controls when the
+  // decoder has a frame again, including after mode changes and paused seeks.
+  for (const event of ['loadeddata','canplay','seeked']) {
+    ui.raw.addEventListener(event, () => { if (!running && !loading) controls(); });
+  }
   ui.choose.addEventListener('click', () => ui.file.click());
   ui.file.addEventListener('change', () => { const file = ui.file.files[0]; ui.file.value = ''; if (file) loadVideo(file); });
   ui.start.addEventListener('click', runVideo);
   ui.pause.addEventListener('click', () => stop(source === 'camera'));
   ui['camera-start'].addEventListener('click', startCamera);
   ui.mode.addEventListener('change', () => {
-    if (source === 'video') { resetOutput(); if (ready()) ui.raw.currentTime = 0; timeText(0); }
+    if (source === 'video') { resetOutput(); if (ready() && Math.abs(ui.raw.currentTime) > .002) ui.raw.currentTime = 0; timeText(0); }
     status('检测模式已切换。'); controls();
   });
-  ui.fps.addEventListener('change', () => { fps = Number(ui.fps.value); resetOutput(); if (ready()) ui.raw.currentTime = 0; timeText(0); controls(); });
+  ui.fps.addEventListener('change', () => { fps = Number(ui.fps.value); resetOutput(); if (ready() && Math.abs(ui.raw.currentTime) > .002) ui.raw.currentTime = 0; timeText(0); controls(); });
   ui.seek.addEventListener('input', () => { ui.time.textContent = formatTime(Number(ui.seek.value)) + ' / ' + formatTime(ui.raw.duration); });
   ui.seek.addEventListener('change', async () => {
     if (!ready() || running || loading) return;

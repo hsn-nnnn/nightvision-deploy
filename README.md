@@ -21,4 +21,4 @@
 - 浏览器运行库：`onnxruntime-web@1.22.0`（MIT License）、`mediabunny@1.66.8`（MPL 2.0 License），许可文件位于 `vendor/` 目录。
 
 
-当前网页功能同步自 `nightvision-cv` 的提交 `bb9f9e05894c4f258800a8ec809b52e4a73f6b3c`。仅同步静态前端与 ONNX 模型。
+当前网页功能同步自 `nightvision-cv` 的提交 `a10225822ac48d95c8d994d8bbc9472977ac3fda`。仅同步静态前端与 ONNX 模型。

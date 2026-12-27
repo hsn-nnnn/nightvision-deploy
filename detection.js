@@ -1,4 +1,4 @@
-import { bindDetectionMedia } from './detection-media.js?v=detection-6';
+import { bindDetectionMedia } from './detection-media.js?v=detection-7';
 import { createEnhancer } from './inference.js';
 import { decodePhoto, modelInput, calculateCorrection, applyCorrection } from './photo.js?v=controls-3';
 import { CLASS_NAMES, CLASSES, SETTINGS, letterbox, decodeYolo, fuse, visibleBoxes, exportBoxes, autoNeedsPrecision } from './detection-core.js?v=detection-6';

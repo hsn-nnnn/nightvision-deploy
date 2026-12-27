@@ -369,7 +369,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .dm-note { flex: none; margin: 0; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
 #dm-summary:empty { display: none; }
 .dm-view-tabs { display: none; }
-.dm-transport { flex: none; margin: 0; }
+.dm-transport { flex: none; margin: 0; grid-template-columns:minmax(0,1fr) auto; }
+.dm-transport .strength-range { width:100%; min-width:0; }
 @media(max-width:800px) {
   .detect-source-pane,.dm-result { gap: 5px; }
   .detect-source-tabs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap:4px; }
