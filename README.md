@@ -21,6 +21,8 @@
 - 浏览器运行库：`onnxruntime-web@1.22.0`（MIT License）、`mediabunny@1.66.8`（MPL 2.0 License），许可文件位于 `vendor/` 目录。
 
 
-当前网页功能同步自 `nightvision-cv` 的提交 `e8f4113be980af830e9b0b9c154b38e418d6387a`。仅同步静态前端与 ONNX 模型。
+当前网页功能同步自 `nightvision-cv` 的提交 `54a703d6418ddc95fae49e28f7e720f1318e8b81`。仅同步静态前端与 ONNX 模型。
 
 实时检测默认快速模式，后台 Worker 优先 WebGPU、兼容 WASM；仅处理最新帧，实时采样最长边 640 像素。预览的检测框可能有延时。
+
+界面采用预编译的 Tailwind 与 Motion 组件；移动端导航独立占位，调整与历史记录通过面板访问。
