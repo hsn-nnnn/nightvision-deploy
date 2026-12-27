@@ -1,10 +1,10 @@
 import { bindVideo } from './video.js';
 import { bindCamera } from './camera.js?v=controls-3';
 
-import { bindDetection } from './detection.js?v=detection-5';
+import { bindDetection } from './detection.js?v=detection-6';
 
 const panels = ['photo', 'video', 'camera', 'detection'];
-bindDetection();
+const stopDetection = bindDetection();
 const stopVideoPlayback = bindVideo();
 const stopCamera = bindCamera();
 let current = 'photo';
@@ -15,6 +15,7 @@ function updateMode() {
   if (current !== selected) {
     if (current === 'camera') stopCamera();
     if (current === 'video') stopVideoPlayback();
+    if (current === 'detection') stopDetection();
   }
   current = selected;
   document.body.dataset.activeMode = selected;
@@ -29,4 +30,5 @@ function updateMode() {
 
 updateMode();
 window.addEventListener('hashchange', updateMode);
+
 

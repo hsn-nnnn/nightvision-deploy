@@ -69,3 +69,17 @@ export function exportBoxes(boxes) {
   return boxes.map(b => ({ category_id: b.cls + 1, category_name: CLASS_NAMES[b.cls], score: b.score,
     bbox: [b.x1, b.y1, b.x2 - b.x1, b.y2 - b.y1], ...(b.source ? {source: b.source} : {}) }));
 }
+
+
+// Auto routing is a heuristic, not an experimentally calibrated accuracy claim.
+export const AUTO = Object.freeze({ darkLuma: .20, reliable: .45 });
+export function autoNeedsPrecision(luma, rawBoxes = null) {
+  if (luma < AUTO.darkLuma) return '暗光';
+  if (rawBoxes === null) return null;
+  const visible = visibleBoxes(rawBoxes);
+  return !visible.length || visible.some(b => b.score < AUTO.reliable) ? '低置信度或未检出' : null;
+}
+export function nextSampleTime(index, fps, duration) {
+  const time = index / fps;
+  return Number.isFinite(duration) && time < duration ? time : null;
+}

@@ -7,9 +7,9 @@
   <meta name="description" content="在浏览器里提亮暗图、对比原图并保存增强照片。">
   <title>夜视仪 · 照片增强</title>
   <link rel="icon" type="image/svg+xml" href="./assets/aperture.svg">
-  <link rel="stylesheet" href="./styles.css?v=detection-2">
+  <link rel="stylesheet" href="./styles.css?v=detection-6">
   <script type="module" src="./main.js?v=controls-3"></script>
-  <script type="module" src="./modes.js?v=detection-5"></script>
+  <script type="module" src="./modes.js?v=detection-6"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -200,9 +200,15 @@
     <div id="detection-mode" hidden>
       <div class="intro">
         <h1>暗光目标检测</h1>
-        <p>识别暗光场景中的 12 类常见物体。</p>
+        <p>识别照片、视频和实时画面中的 12 类常见物体。</p>
       </div>
       <section class="media-workspace detection-workspace" aria-label="目标检测工作台">
+        <div class="detect-source-tabs" role="group" aria-label="检测来源">
+          <button type="button" class="button secondary" data-detect-source="photo" aria-pressed="true">照片检测</button>
+          <button type="button" class="button secondary" data-detect-source="video" aria-pressed="false">视频检测</button>
+          <button type="button" class="button secondary" data-detect-source="camera" aria-pressed="false">实时检测</button>
+        </div>
+        <div class="detect-source-pane" id="detect-photo-pane">
         <div class="detect-toolbar">
           <input id="detect-file" type="file" accept="image/*,.heic,.heif" hidden>
           <button id="detect-choose" class="button secondary" type="button"><svg class="icon"><use href="#upload"/></svg>选择照片</button>
@@ -211,6 +217,7 @@
           <select id="detect-mode" class="scene-select">
             <option value="B">快速检测</option>
             <option value="C" selected>高精度检测</option>
+            <option value="auto">自动检测</option>
           </select>
           <button id="detect-run" class="button primary" type="button" disabled>开始检测</button>
         </div>
@@ -237,10 +244,57 @@
           </div>
           <p class="media-note" id="detect-summary" aria-live="polite"></p>
         </div>
+        </div>
+        <div class="detect-source-pane" id="detect-media-pane" hidden>
+          <div class="detect-toolbar dm-toolbar">
+            <input id="dm-file" type="file" accept="video/*,.mp4,.mov,.webm,.m4v" hidden>
+            <button id="dm-choose" class="button secondary" type="button">选择视频</button>
+            <button id="dm-camera-start" class="button primary" type="button" hidden>开启摄像头</button>
+            <label for="dm-mode" class="visually-hidden">视频或实时检测模式</label>
+            <select id="dm-mode" class="scene-select">
+              <option value="B">快速检测</option><option value="C">高精度检测</option><option value="auto" selected>自动检测</option>
+            </select>
+            <div id="dm-video-options" class="dm-fps">
+              <label for="dm-fps">采样</label>
+              <select id="dm-fps" class="scene-select"><option value="1">1 帧/秒</option><option value="2" selected>2 帧/秒</option><option value="5">5 帧/秒</option></select>
+            </div>
+            <button id="dm-start" class="button primary" type="button" disabled>开始检测</button>
+            <button id="dm-pause" class="button secondary" type="button" hidden>暂停</button>
+          </div>
+          <p class="media-note dm-note" id="dm-status" role="status"></p>
+          <p id="dm-error" class="error" role="alert" hidden></p>
+          <div id="dm-empty" class="empty detect-empty">
+            <div class="empty-icon"><svg class="icon"><use href="#video-icon"/></svg></div>
+            <h2>选择视频或开启摄像头</h2>
+            <p>检测在本机完成，速度取决于设备与检测模式。</p>
+          </div>
+          <div id="dm-result" class="dm-result" data-view="raw" hidden>
+            <div class="detect-result-header">
+              <span class="filename" id="dm-name"></span>
+              <label for="dm-confidence">置信度 <output id="dm-confidence-value">25%</output></label>
+              <input id="dm-confidence" class="strength-range" type="range" min="0" max="100" value="25" disabled>
+              <button id="dm-export" type="button" class="button secondary" disabled>导出检测结果</button>
+            </div>
+            <div class="dm-view-tabs" role="group" aria-label="视频检测画面">
+              <button id="dm-view-raw" type="button" class="button secondary" aria-pressed="true">原画面</button>
+              <button id="dm-view-detect" type="button" class="button secondary" aria-pressed="false">检测画面</button>
+            </div>
+            <div class="dm-grid">
+              <article class="detect-card" id="dm-preview"><div class="detect-card-title"><strong id="dm-source-label">原视频采样帧</strong></div><video id="dm-raw" muted playsinline preload="auto" aria-label="原始视频画面"></video></article>
+              <article class="detect-card" id="dm-output"><div class="detect-card-title"><strong>最近检测帧</strong><span id="dm-count">待检测</span></div><canvas id="dm-canvas" aria-label="带目标框的画面"></canvas></article>
+            </div>
+            <div class="transport dm-transport">
+              <input id="dm-seek" type="range" class="strength-range" min="0" max="0" step="0.1" value="0" aria-label="视频检测进度" disabled>
+              <output class="video-time" id="dm-time">00:00 / 00:00</output>
+            </div>
+            <p id="dm-summary" class="media-note dm-note" aria-live="polite"></p>
+          </div>
+        </div>
       </section>
     </div>
     </div>
   </main>
 </body>
 </html>
+
 

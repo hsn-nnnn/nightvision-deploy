@@ -354,3 +354,34 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   .detect-result-header .filename { flex: 1; }
   .detect-card-title { padding: 3px 5px; }
 }
+
+
+/* Detection sources share the same viewport-sized workspace. */
+.detect-source-pane { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+.detect-source-tabs { display: flex; align-items: center; gap: 6px; flex: none; }
+.detect-source-tabs .button[aria-pressed="true"], .dm-view-tabs .button[aria-pressed="true"] { background: #1b382f; color: var(--accent); border-color: var(--accent); }
+.dm-toolbar { flex-wrap: wrap; }
+.dm-fps { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+.dm-fps .scene-select { width: auto; min-width: 90px; max-width: 130px; }
+.dm-result { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+.dm-grid { flex: 1; min-height: 0; min-width: 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-rows: minmax(0,1fr); gap: 10px; }
+.dm-grid video { display: block; flex: 1; width: 100%; min-width: 0; min-height: 0; height: 0; object-fit: contain; background: #080d13; }
+.dm-note { flex: none; margin: 0; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+#dm-summary:empty { display: none; }
+.dm-view-tabs { display: none; }
+.dm-transport { flex: none; margin: 0; }
+@media(max-width:800px) {
+  .detect-source-pane,.dm-result { gap: 5px; }
+  .detect-source-tabs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap:4px; }
+  .dm-toolbar { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .dm-fps { width:100%; min-width:0; }
+  .dm-fps .scene-select { min-width:0; max-width:none; width:100%; }
+  .dm-grid { grid-template-columns: minmax(0,1fr); }
+  .dm-view-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); flex:none; gap:4px; }
+  .dm-result[data-view="raw"] #dm-output,.dm-result[data-view="detect"] #dm-preview { display:none; }
+  .dm-note { font-size:12px; }
+  .dm-transport { min-height:0; }
+}
+@media(max-width:800px) and (max-height:500px) {
+  .dm-toolbar { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
