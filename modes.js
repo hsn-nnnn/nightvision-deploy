@@ -1,7 +1,7 @@
 import { bindVideo } from './video.js';
 import { bindCamera } from './camera.js?v=controls-3';
 
-import { bindDetection } from './detection.js?v=detection-4';
+import { bindDetection } from './detection.js?v=detection-5';
 
 const panels = ['photo', 'video', 'camera', 'detection'];
 bindDetection();
