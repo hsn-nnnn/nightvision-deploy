@@ -11,11 +11,13 @@
   <link rel="stylesheet" href="./styles.css?v=detection-8">
   <link rel="stylesheet" href="./studio-ui.css?v=2">
   <script type="module" src="./main.js?v=controls-3"></script>
-  <script type="module" src="./modes.js?v=detection-8"></script>
-  <script type="module" src="./studio-ui.js?v=2"></script>
+  <script type="module" src="./modes.js?v=scan-1"></script>
+  <script type="module" src="./studio-ui.js?v=scan-1"></script>
+  <link rel="stylesheet" href="./scan.css?v=1">
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="scan-icon" viewBox="0 0 24 24"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4M8 20H4v-4M8 9h8m-8 3h8m-8 3h5"/></symbol>
     <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
     <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
     <symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></symbol>
@@ -298,6 +300,38 @@
         </div>
       </section>
     </div>
+    <div id="scan-mode" hidden>
+      <section class="intro"><h1>文字扫描</h1><p>拍下暗处的文字，识别、编辑，再保存为 Word。</p></section>
+      <section class="scan-workspace" aria-label="夜间文字扫描">
+        <div class="scan-source">
+          <div class="scan-toolbar">
+            <button id="scan-pick" class="button secondary" type="button">选择图片</button>
+            <button id="scan-capture" class="button secondary" type="button">拍照</button>
+            <span id="scan-filename" class="scan-filename"></span>
+            <input id="scan-input" class="visually-hidden" type="file" accept="image/*" aria-label="上传扫描图片">
+            <input id="scan-camera" class="visually-hidden" type="file" accept="image/*" capture="environment" aria-label="拍摄文字图片">
+          </div>
+          <div class="scan-frame">
+            <div id="scan-empty" class="scan-empty"><svg class="icon" aria-hidden="true"><use href="#scan-icon"/></svg><h2>把暗处的文字，带到眼前。</h2><p>选择或拖入图片，也可以直接拍照。</p><button id="scan-sample" type="button" class="button secondary">试用文字样片</button></div>
+            <div id="scan-preview" class="scan-preview" hidden><canvas id="scan-canvas" tabindex="0" aria-label="文字图片：拖动框选识别区域，Esc清除选区"></canvas></div>
+          </div>
+          <div class="scan-image-tools"><span id="scan-region">识别整张图片</span><button id="scan-clear-region" class="button secondary" type="button" disabled>清除选区</button><button id="scan-rotate" class="button secondary" type="button" disabled>旋转90°</button></div>
+        </div>
+        <div class="scan-result">
+          <div class="scan-options">
+            <label>识别语言<select id="scan-language" class="scene-select"><option value="chi_sim+eng">简体中文 + English</option><option value="eng">English</option><option value="digits">数字与符号</option></select></label>
+            <label>图片处理<select id="scan-treatment" class="scene-select"><option value="lift">轻度提亮</option><option value="original">保留原图</option></select></label>
+          </div>
+          <div class="scan-run"><button id="scan-recognize" class="button primary" type="button" disabled>识别文字</button><button id="scan-cancel" class="button secondary" type="button" hidden>取消</button><progress id="scan-progress" max="1" value="0" aria-label="文字识别进度" hidden></progress></div>
+          <p id="scan-status" class="scan-status" aria-live="polite">印刷体中英文与数字。图片和文字仅在本机处理。</p>
+          <p id="scan-error" class="error" role="alert" hidden></p>
+          <div class="scan-result-heading"><label for="scan-text">识别结果</label><span id="scan-count">0 字符</span></div>
+          <textarea id="scan-text" spellcheck="false" placeholder="识别结果会显示在这里，可直接修改。" aria-label="可编辑的识别结果"></textarea>
+          <label class="scan-attach"><input id="scan-attach" type="checkbox">Word 附上本次识别图片</label>
+          <div class="scan-export"><button id="scan-copy" class="button secondary" type="button" disabled>复制</button><button id="scan-txt" class="button secondary" type="button" disabled>TXT</button><button id="scan-word" class="button primary" type="button" disabled>导出 Word</button></div>
+        </div>
+      </section>
+    </div>
     </div>
   </main>
     <nav id="studio-nav" class="mode-nav" aria-label="功能导航">
@@ -305,6 +339,7 @@
       <a href="#video" data-mode="video"><svg class="icon" aria-hidden="true"><use href="#video-icon"/></svg><span>视频增强</span></a>
       <a href="#camera" data-mode="camera"><svg class="icon" aria-hidden="true"><use href="#camera-icon"/></svg><span>实时取景</span></a>
       <a href="#detection" data-mode="detection"><svg class="icon" aria-hidden="true"><use href="#detect-icon"/></svg><span>目标检测</span></a>
+      <a href="#scan" data-mode="scan"><svg class="icon" aria-hidden="true"><use href="#scan-icon"/></svg><span>文字扫描</span></a>
     </nav>
 </body>
 </html>

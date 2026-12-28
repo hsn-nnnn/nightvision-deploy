@@ -1,9 +1,11 @@
+import { bindScan } from './scan.js';
 import { bindVideo } from './video.js';
 import { bindCamera } from './camera.js?v=controls-3';
 
 import { bindDetection } from './detection.js?v=detection-8';
 
-const panels = ['photo', 'video', 'camera', 'detection'];
+const panels = ['photo', 'video', 'camera', 'detection', 'scan'];
+const stopScan = bindScan();
 const stopDetection = bindDetection();
 const stopVideoPlayback = bindVideo();
 const stopCamera = bindCamera();
@@ -16,10 +18,11 @@ function updateMode() {
     if (current === 'camera') stopCamera();
     if (current === 'video') stopVideoPlayback();
     if (current === 'detection') stopDetection();
+    if (current === 'scan') stopScan();
   }
   current = selected;
   document.body.dataset.activeMode = selected;
-  document.title = '夜视仪 · ' + ({photo:'照片增强',video:'视频增强',camera:'实时取景',detection:'目标检测'})[selected];
+  document.title = '夜视仪 · ' + ({photo:'照片增强',video:'视频增强',camera:'实时取景',detection:'目标检测',scan:'文字扫描'})[selected];
   for (const name of panels) {
     document.getElementById(`${name}-mode`).hidden = name !== selected;
     const link = document.querySelector(`[data-mode="${name}"]`);
