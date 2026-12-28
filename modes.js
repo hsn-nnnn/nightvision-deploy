@@ -1,4 +1,4 @@
-import { bindScan } from './scan.js';
+import { bindScan } from './scan.js?v=paddle-1';
 import { bindVideo } from './video.js';
 import { bindCamera } from './camera.js?v=controls-3';
 
@@ -22,6 +22,7 @@ function updateMode() {
   }
   current = selected;
   document.body.dataset.activeMode = selected;
+  document.getElementById('privacy-text').textContent = selected==='scan'?'文字扫描需上传图片':'照片和视频仅在本机处理';
   document.title = '夜视仪 · ' + ({photo:'照片增强',video:'视频增强',camera:'实时取景',detection:'目标检测',scan:'文字扫描'})[selected];
   for (const name of panels) {
     document.getElementById(`${name}-mode`).hidden = name !== selected;
