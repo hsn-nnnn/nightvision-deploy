@@ -6,10 +6,11 @@ async function endpoint() {
     .catch(error=>{endpointPromise=null;throw error;});
   return endpointPromise;
 }
-export async function recognizeImage(canvas,{signal,onStatus}={}) {
+export async function recognizeImage(canvas,{signal,onStatus,source}={}) {
   const url=await endpoint();if(signal?.aborted)throw new DOMException('已取消','AbortError');
   onStatus?.('正在准备识别图片…');
-  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  // Unmodified originals need no re-encoding. Processed pixels stay lossless.
+  const blob=source||await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
   if(!blob)throw new Error('图片转换失败，请重新选择图片。');
   if(blob.size>10*1024*1024)throw new Error('识别图片超过10MB，请缩小选区。');
   if(signal?.aborted)throw new DOMException('已取消','AbortError');

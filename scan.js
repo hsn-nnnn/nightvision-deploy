@@ -1,11 +1,11 @@
-import { recognizeImage, resultText } from './scan-client.js';
+import { recognizeImage, resultText } from './scan-client.js?v=2';
 import { normalizedRect, cropPixels, scanSize, brightenPixels, cleanText, exportStem } from './scan-core.js';
 import { buildDocx } from './scan-docx.js';
 
 export function bindScan() {
   const $ = id => document.getElementById('scan-' + id);
   const panel = $('mode'), canvas = $('canvas'), ctx = canvas.getContext('2d');
-  let image = null, filename = '', selection = null, dragging = null, imageBox = null;
+  let image = null, sourceFile = null, filename = '', selection = null, dragging = null, imageBox = null;
   let job = 0, busy = false, requestController = null, lastScan = null, fileJob = 0;
   const status = message => { $('status').textContent = message; };
   function fail(error) { $('error').textContent = error instanceof Error ? error.message : String(error); $('error').hidden = false; }
@@ -64,7 +64,7 @@ export function bindScan() {
   canvas.addEventListener('keydown',e=>{if(e.key==='Escape')$('clear-region').click();});
   $('rotate').addEventListener('click',()=>{
     const next=document.createElement('canvas');next.width=image.height;next.height=image.width;
-    const c=next.getContext('2d');c.translate(next.width,0);c.rotate(Math.PI/2);c.drawImage(image,0,0);image=next;selection=null;
+    const c=next.getContext('2d');c.translate(next.width,0);c.rotate(Math.PI/2);c.drawImage(image,0,0);image=next;sourceFile=null;selection=null;
     $('region').textContent='识别整张图片';status('已旋转90°，请重新框选或识别。');draw();
   });
   async function loadFile(file) {
@@ -79,7 +79,7 @@ export function bindScan() {
       if(id!==fileJob){bitmap.close();return;}
       if(bitmap.width*bitmap.height>24000000)throw new Error('图片超过2400万像素，请先裁剪或缩小后重试。');
       const next=document.createElement('canvas');next.width=bitmap.width;next.height=bitmap.height;next.getContext('2d').drawImage(bitmap,0,0);
-      image=next; filename=file.name;selection=null;lastScan=null;
+      image=next;sourceFile=file;filename=file.name;selection=null;lastScan=null;
       $('text').value='';resultState();$('empty').hidden=true;$('preview').hidden=false;
       $('filename').textContent=filename;$('region').textContent='识别整张图片';controls(false);requestAnimationFrame(draw);
       status('可直接识别，也可以在图片上拖动框选文字。');
@@ -117,7 +117,8 @@ export function bindScan() {
     try{
       const prepared=prepare(); requestController=new AbortController();
       $('progress').removeAttribute('value');
-      const result=await recognizeImage(prepared,{signal:requestController.signal,onStatus:message=>{if(id===job)status(message);}});if(id!==job)return;
+      const source=!selection&&$('treatment').value==='original'&&sourceFile&&sourceFile.size<=10*1024*1024&&['image/jpeg','image/png','image/webp'].includes(sourceFile.type)&&prepared.width===image.width&&prepared.height===image.height?sourceFile:null;
+      const result=await recognizeImage(prepared,{source,signal:requestController.signal,onStatus:message=>{if(id===job)status(message);}});if(id!==job)return;
       lastScan=prepared;$('text').value=cleanText(resultText(result,$('language').value));resultState();
       const took=((performance.now()-start)/1000).toFixed(1);
       status($('text').value?`识别完成，用时 ${took} 秒。请核对文字后导出。`:'未识别到文字。请框选清晰文字，或切换原图/提亮后重试。');
