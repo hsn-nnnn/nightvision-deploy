@@ -10,6 +10,8 @@
 .scan-empty h2{font-size:22px;letter-spacing:-.03em;margin:0}.scan-empty p{font-size:13px;color:var(--mat-muted);margin:0}
 .scan-empty .button{margin-top:8px;background:#ffffff12;color:var(--mat-text)}
 .scan-preview{position:absolute;inset:0}.scan-preview canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair;outline-offset:-4px}
+.scan-preview-tabs{position:absolute;top:10px;right:10px;z-index:1;display:flex;gap:3px;padding:3px;background:var(--panel);border:1px solid var(--stroke-soft);border-radius:12px}
+.scan-preview-tabs[hidden]{display:none}.scan-preview-tabs button{border:0;border-radius:9px;background:transparent;color:var(--muted);font:inherit;font-size:12px;padding:6px 10px;cursor:pointer}.scan-preview-tabs button[aria-pressed=true]{background:var(--accent);color:#fff}.scan-preview-tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .scan-image-tools>span{flex:1;font-size:12px;color:var(--muted)}
 .scan-result{padding:20px;border:1px solid var(--stroke-soft);border-radius:24px;background:var(--panel);gap:12px}
 .scan-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}.scan-options label{display:flex;flex-direction:column;gap:7px;font-size:12px;color:var(--muted)}

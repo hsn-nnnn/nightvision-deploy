@@ -1,4 +1,4 @@
-import { bindScan } from './scan.js?v=paddle-2';
+import { bindScan } from './scan.js?v=enhance-1';
 import { bindVideo } from './video.js';
 import { bindCamera } from './camera.js?v=controls-3';
 

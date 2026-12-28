@@ -11,13 +11,12 @@ function supportsWebGL() {
 
 // Keep one session per app. If a provider fails to initialize or run, continue
 // with the next provider using the exact same model and input.
-export function createEnhancer({ live = false } = {}) {
+export function createEnhancer({ live = false, providers = ['webgpu', 'webgl', 'wasm'] } = {}) {
   const file = live ? 'nightvision_live.onnx' : 'best_unet.onnx';
   const model = new URL(`./model/${file}`, import.meta.url);
   let session;
   let provider;
   let next = 0;
-  const providers = ['webgpu', 'webgl', 'wasm'];
 
   async function resources() {
     if (!models.has(file)) {

@@ -11,9 +11,9 @@
   <link rel="stylesheet" href="./styles.css?v=detection-8">
   <link rel="stylesheet" href="./studio-ui.css?v=2">
   <script type="module" src="./main.js?v=controls-3"></script>
-  <script type="module" src="./modes.js?v=scan-3"></script>
+  <script type="module" src="./modes.js?v=scan-4"></script>
   <script type="module" src="./studio-ui.js?v=scan-1"></script>
-  <link rel="stylesheet" href="./scan.css?v=1">
+  <link rel="stylesheet" href="./scan.css?v=2">
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -314,13 +314,14 @@
           <div class="scan-frame">
             <div id="scan-empty" class="scan-empty"><svg class="icon" aria-hidden="true"><use href="#scan-icon"/></svg><h2>把暗处的文字，带到眼前。</h2><p>选择或拖入图片，也可以直接拍照。</p><button id="scan-sample" type="button" class="button secondary">试用文字样片</button></div>
             <div id="scan-preview" class="scan-preview" hidden><canvas id="scan-canvas" tabindex="0" aria-label="文字图片：拖动框选识别区域，Esc清除选区"></canvas></div>
+            <div id="scan-preview-tabs" class="scan-preview-tabs" role="group" aria-label="扫描图片预览" hidden><button id="scan-view-original" type="button" aria-pressed="true">原图</button><button id="scan-view-processed" type="button" aria-pressed="false">识别图</button></div>
           </div>
           <div class="scan-image-tools"><span id="scan-region">识别整张图片</span><button id="scan-clear-region" class="button secondary" type="button" disabled>清除选区</button><button id="scan-rotate" class="button secondary" type="button" disabled>旋转90°</button></div>
         </div>
         <div class="scan-result">
           <div class="scan-options">
             <label>识别语言<select id="scan-language" class="scene-select"><option value="chi_sim+eng">中文 / English 自动识别</option><option value="digits">数字与符号</option></select></label>
-            <label>图片处理<select id="scan-treatment" class="scene-select"><option value="original">原图（推荐）</option><option value="lift">暗图轻度提亮</option></select></label>
+            <label>图片处理<select id="scan-treatment" class="scene-select"><option value="original">原图（推荐）</option><option value="enhance">模型增强后识别</option><option value="lift">暗图轻度提亮</option></select></label>
           </div>
           <div class="scan-run"><button id="scan-recognize" class="button primary" type="button" disabled>识别文字</button><button id="scan-cancel" class="button secondary" type="button" hidden>取消</button><progress id="scan-progress" max="1" value="0" aria-label="文字识别进度" hidden></progress></div>
           <p id="scan-status" class="scan-status" aria-live="polite">图片上传至OCR服务识别，处理后不保存。</p>
